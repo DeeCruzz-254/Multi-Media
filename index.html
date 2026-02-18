@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multimedia Systems — CAT 1</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/addons/p5.sound.min.js"></script>
+    <style>
+        /* ─── Variables ─────────────────────────────────────────────── */
+        :root {
+            --black:   #080810;
+            --surface: #0e0e1a;
+            --card:    #14141f;
+            --blue:    #2563ff;
+            --cyan:    #00d4ff;
+            --gold:    #ffd166;
+            --text:    #e8e8f0;
+            --muted:   #6b6b88;
+            --border:  rgba(37,99,255,.25);
+        }
+
+        /* ─── Reset & Base ──────────────────────────────────────────── */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--black);
+            color: var(--text);
+            overflow-x: hidden;
+            cursor: default;
+        }
+
+        /* ─── Background Grain & Glow ───────────────────────────────── */
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background:
+                radial-gradient(ellipse 80% 60% at 20% 10%, rgba(37,99,255,.12) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 50% at 80% 90%, rgba(0,212,255,.08) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ─── Navigation ────────────────────────────────────────────── */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 18px 5%;
+            backdrop-filter: blur(20px);
+            background: rgba(8,8,16,.7);
+            border-bottom: 1px solid var(--border);
+            z-index: 100;
+            animation: slideDown .6s ease both;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to   { transform: translateY(0);     opacity: 1; }
+        }
+
+        .nav-logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.4rem;
+            letter-spacing: .15em;
+            color: var(--cyan);
+        }
+
+        .nav-links { display: flex; gap: 2rem; list-style: none; }
+        .nav-links a {
+            font-size: .8rem;
+            font-weight: 500;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            text-decoration: none;
+            transition: color .25s;
+            position: relative;
+        }
+        .nav-links a::after {
+            content: '';
+            position: absolute; bottom: -4px; left: 0; right: 0; height: 1px;
+            background: var(--cyan);
+            transform: scaleX(0);
+            transition: transform .25s ease;
+        }
+        .nav-links a:hover { color: var(--text); }
+        .nav-links a:hover::after { transform: scaleX(1); }
+
+        .nav-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .7rem;
+            color: var(--muted);
+        }
+
+        /* ─── Hero ──────────────────────────────────────────────────── */
+        #hero {
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            text-align: center;
+            padding: 120px 5% 60px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .75rem;
+            letter-spacing: .25em;
+            text-transform: uppercase;
+            color: var(--blue);
+            border: 1px solid var(--border);
+            padding: 6px 18px;
+            border-radius: 99px;
+            margin-bottom: 2rem;
+            animation: fadeUp .6s .2s ease both;
+        }
+
+        .hero-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(3.5rem, 10vw, 9rem);
+            line-height: .95;
+            letter-spacing: .04em;
+            animation: fadeUp .6s .35s ease both;
+        }
+
+        .hero-title .accent { color: var(--cyan); }
+
+        .hero-sub {
+            margin-top: 1.5rem;
+            font-size: clamp(.95rem, 2vw, 1.1rem);
+            font-weight: 300;
+            color: var(--muted);
+            max-width: 520px;
+            line-height: 1.75;
+            animation: fadeUp .6s .5s ease both;
+        }
+
+        .hero-sub strong { color: var(--text); font-weight: 500; }
+
+        .hero-cta {
+            margin-top: 2.5rem;
+            display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+            animation: fadeUp .6s .65s ease both;
+        }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: .5rem;
+            padding: 14px 32px;
+            border-radius: 8px;
+            font-size: .85rem;
+            font-weight: 500;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            text-decoration: none;
+            border: none; cursor: pointer;
+            transition: transform .2s, box-shadow .2s, background .2s;
+        }
+
+        .btn-primary {
+            background: var(--blue);
+            color: #fff;
+            box-shadow: 0 0 24px rgba(37,99,255,.4);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 40px rgba(37,99,255,.65);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-outline:hover {
+            background: rgba(255,255,255,.05);
+            border-color: var(--cyan);
+            color: var(--cyan);
+            transform: translateY(-2px);
+        }
+
+        /* ─── Section shared ────────────────────────────────────────── */
+        section {
+            padding: 100px 5%;
+            position: relative; z-index: 1;
+        }
+
+        .section-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .7rem;
+            letter-spacing: .3em;
+            text-transform: uppercase;
+            color: var(--blue);
+            margin-bottom: .75rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity .5s, transform .5s;
+        }
+
+        .section-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            letter-spacing: .05em;
+            line-height: 1;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity .5s .1s, transform .5s .1s;
+        }
+
+        .section-desc {
+            margin-top: 1rem;
+            color: var(--muted);
+            max-width: 540px;
+            line-height: 1.8;
+            font-size: .95rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity .5s .2s, transform .5s .2s;
+        }
+
+        .revealed .section-label,
+        .revealed .section-title,
+        .revealed .section-desc {
+            opacity: 1;
+            transform: none;
+        }
+
+        /* ─── Video Section ─────────────────────────────────────────── */
+        #video-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .video-info { order: 1; }
+
+        .video-wrap {
+            order: 2;
+            position: relative;
+        }
+
+        #canvas-parent {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow:
+                0 0 0 1px rgba(0,212,255,.08),
+                0 0 60px rgba(37,99,255,.25),
+                0 40px 80px rgba(0,0,0,.5);
+            transition: box-shadow .4s;
+            opacity: 0;
+            transform: translateY(30px) scale(.97);
+            transition: opacity .6s .3s, transform .6s .3s, box-shadow .4s;
+        }
+
+        .revealed #canvas-parent {
+            opacity: 1;
+            transform: none;
+        }
+
+        #canvas-parent:hover {
+            box-shadow:
+                0 0 0 1px rgba(0,212,255,.2),
+                0 0 80px rgba(37,99,255,.4),
+                0 40px 80px rgba(0,0,0,.5);
+        }
+
+        canvas { display: block; width: 100% !important; height: auto !important; }
+
+        .video-hint {
+            margin-top: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .7rem;
+            color: var(--muted);
+            letter-spacing: .1em;
+        }
+
+        /* Glowing line decoration */
+        .glow-line {
+            display: block;
+            height: 2px;
+            background: linear-gradient(90deg, var(--blue), var(--cyan), transparent);
+            margin: 1.5rem 0;
+            border-radius: 99px;
+            animation: shimmer 3s ease infinite;
+            background-size: 200% 100%;
+        }
+
+        @keyframes shimmer {
+            0%, 100% { background-position: 0% 50%; }
+            50%       { background-position: 100% 50%; }
+        }
+
+        /* ─── Audio Section ─────────────────────────────────────────── */
+        #audio-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .audio-card {
+            position: relative;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 50px 60px;
+            max-width: 520px;
+            width: 100%;
+            margin-top: 3rem;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity .6s .3s, transform .6s .3s;
+        }
+
+        .revealed .audio-card { opacity: 1; transform: none; }
+
+        .audio-card::before {
+            content: '';
+            position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
+            width: 200px; height: 200px;
+            background: radial-gradient(circle, rgba(0,212,255,.15), transparent 70%);
+            pointer-events: none;
+        }
+
+        /* Vinyl disk animation */
+        .vinyl {
+            width: 140px; height: 140px;
+            border-radius: 50%;
+            background: conic-gradient(
+                #1a1a2e 0 25%, #16213e 25% 50%,
+                #1a1a2e 50% 75%, #16213e 75%
+            );
+            border: 3px solid rgba(0,212,255,.3);
+            position: relative;
+            margin: 0 auto 2rem;
+            animation: spin 4s linear infinite paused;
+            box-shadow: 0 0 30px rgba(0,212,255,.2);
+        }
+
+        .vinyl.playing { animation-play-state: running; }
+
+        .vinyl::after {
+            content: '';
+            position: absolute; inset: 30%;
+            background: var(--card);
+            border-radius: 50%;
+            border: 2px solid var(--cyan);
+            box-shadow: 0 0 12px rgba(0,212,255,.5);
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .audio-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.8rem;
+            letter-spacing: .06em;
+            color: var(--text);
+        }
+
+        .audio-artist {
+            font-size: .85rem;
+            color: var(--muted);
+            margin-top: .25rem;
+            letter-spacing: .08em;
+        }
+
+        /* Waveform bars */
+        .waveform {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 40px;
+            margin: 1.5rem 0;
+        }
+
+        .bar {
+            width: 4px;
+            border-radius: 2px;
+            background: var(--cyan);
+            animation: wave 1.2s ease infinite;
+            animation-play-state: paused;
+        }
+
+        .bar.active { animation-play-state: running; }
+
+        .bar:nth-child(1)  { height: 12px; animation-delay: 0s; }
+        .bar:nth-child(2)  { height: 22px; animation-delay: .1s; }
+        .bar:nth-child(3)  { height: 30px; animation-delay: .2s; }
+        .bar:nth-child(4)  { height: 18px; animation-delay: .3s; }
+        .bar:nth-child(5)  { height: 36px; animation-delay: .05s; }
+        .bar:nth-child(6)  { height: 24px; animation-delay: .15s; }
+        .bar:nth-child(7)  { height: 16px; animation-delay: .25s; }
+        .bar:nth-child(8)  { height: 28px; animation-delay: .35s; }
+        .bar:nth-child(9)  { height: 20px; animation-delay: .45s; }
+        .bar:nth-child(10) { height: 14px; animation-delay: .08s; }
+
+        @keyframes wave {
+            0%, 100% { transform: scaleY(1); opacity: .8; }
+            50%       { transform: scaleY(2.2); opacity: 1; }
+        }
+
+        #playBtn {
+            background: transparent;
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            padding: 14px 48px;
+            border-radius: 99px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .8rem;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background .25s, color .25s, box-shadow .25s, transform .2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #playBtn::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: var(--cyan);
+            opacity: 0;
+            transition: opacity .25s;
+        }
+
+        #playBtn:hover { transform: scale(1.04); box-shadow: 0 0 30px rgba(0,212,255,.4); }
+        #playBtn:hover::before { opacity: .12; }
+        #playBtn:active { transform: scale(.98); }
+
+        .playBtn-text { position: relative; z-index: 1; }
+
+        /* ─── About / Features Strip ────────────────────────────────── */
+        #about { background: var(--surface); }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-top: 3rem;
+        }
+
+        .feature-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            transition: transform .3s, border-color .3s, box-shadow .3s;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity .5s var(--delay, .1s), transform .5s var(--delay, .1s), border-color .3s, box-shadow .3s;
+        }
+
+        .revealed .feature-card { opacity: 1; transform: none; }
+
+        .feature-card:hover {
+            border-color: rgba(0,212,255,.4);
+            box-shadow: 0 0 30px rgba(0,212,255,.08);
+            transform: translateY(-4px) !important;
+        }
+
+        .feature-icon {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .feature-name {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.2rem;
+            letter-spacing: .06em;
+            margin-bottom: .5rem;
+        }
+
+        .feature-desc { font-size: .85rem; color: var(--muted); line-height: 1.7; }
+
+        /* ─── Footer ────────────────────────────────────────────────── */
+        footer {
+            padding: 40px 5%;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .footer-logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 1.2rem;
+            letter-spacing: .15em;
+            color: var(--cyan);
+        }
+
+        .footer-info {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: .7rem;
+            color: var(--muted);
+            text-align: right;
+        }
+
+        /* ─── Fade up helper ────────────────────────────────────────── */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ─── Scrollbar ─────────────────────────────────────────────── */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: var(--black); }
+        ::-webkit-scrollbar-thumb { background: var(--blue); border-radius: 99px; }
+
+        /* ─── Responsive ────────────────────────────────────────────── */
+        @media (max-width: 768px) {
+            #video-section {
+                grid-template-columns: 1fr;
+                gap: 2.5rem;
+            }
+            .video-wrap { order: -1; }
+            nav .nav-links { display: none; }
+            .audio-card { padding: 36px 28px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── Navigation ──────────────────────────────────────────────── -->
+<nav>
+    <span class="nav-logo">SPC·2208</span>
+    <ul class="nav-links">
+        <li><a href="#video-section">Video</a></li>
+        <li><a href="#audio-section">Audio</a></li>
+        <li><a href="#about">About</a></li>
+    </ul>
+    <span class="nav-badge">CAT 1 · S. Mbugua</span>
+</nav>
+
+<!-- ── Hero ─────────────────────────────────────────────────────── -->
+<section id="hero">
+    <div class="hero-tag">Multimedia Systems — Unit SPC 2208</div>
+    <h1 class="hero-title">
+        Responsive<br>
+        <span class="accent">Multimedia</span><br>
+        System
+    </h1>
+    <p class="hero-sub">
+        A fully responsive multimedia interface demonstrating <strong>p5.js video rendering</strong>,
+        <strong>real-time audio control</strong>, and <strong>fluid adaptive layouts</strong>
+        built for SPC 2208 CAT 1.
+    </p>
+    <div class="hero-cta">
+        <a href="#video-section" class="btn btn-primary">↓ View Demo</a>
+        <a href="#about" class="btn btn-outline">Learn More</a>
+    </div>
+</section>
+
+<!-- ── Video Section ─────────────────────────────────────────────── -->
+<section id="video-section">
+    <div class="video-info">
+        <p class="section-label">01 — Video</p>
+        <h2 class="section-title">Adaptive Video<br>Rendering</h2>
+        <span class="glow-line"></span>
+        <p class="section-desc">
+            Using <strong>p5.js createVideo()</strong>, the canvas resizes fluidly on every
+            screen — maintaining a perfect 16∶9 aspect ratio. The <code>windowResized()</code>
+            callback fires instantly, so the layout never breaks on mobile, tablet, or desktop.
+        </p>
+        <p class="section-desc" style="margin-top:.75rem">
+            Click the canvas or press <strong>P</strong> to toggle playback. An icon overlay
+            fades in and out to confirm the state change.
+        </p>
+        <div class="video-hint" style="margin-top:1.5rem">[ TAP CANVAS · PRESS P ]</div>
+    </div>
+
+    <div class="video-wrap">
+        <div id="canvas-parent"></div>
+        <p class="video-hint" style="text-align:right;margin-top:.75rem">
+            p5.js · 16:9 · Responsive
+        </p>
+    </div>
+</section>
+
+<!-- ── Audio Section ─────────────────────────────────────────────── -->
+<section id="audio-section">
+    <div style="text-align:center">
+        <p class="section-label" style="justify-content:center;display:flex">02 — Audio</p>
+        <h2 class="section-title">Sound Control</h2>
+        <p class="section-desc" style="margin:1rem auto 0">
+            p5.sound loads and manages the audio asset. Play state is tracked and
+            toggled cleanly, with animated visual feedback synced to playback.
+        </p>
+    </div>
+
+    <div class="audio-card">
+        <div class="vinyl" id="vinyl"></div>
+        <p class="audio-title">Olodumare</p>
+        <p class="audio-artist">Joel Lwaga · Praise &amp; Worship</p>
+
+        <div class="waveform" id="waveform">
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+            <div class="bar"></div>
+        </div>
+
+        <button id="playBtn">
+            <span class="playBtn-text" id="playBtnText">▶&nbsp;&nbsp;Play Track</span>
+        </button>
+    </div>
+</section>
+
+<!-- ── About ─────────────────────────────────────────────────────── -->
+<section id="about">
+    <p class="section-label">03 — About</p>
+    <h2 class="section-title">What We Built</h2>
+    <p class="section-desc">
+        This project demonstrates core multimedia integration concepts —
+        embedding, controlling, and rendering media assets dynamically in the browser.
+    </p>
+
+    <div class="features-grid">
+        <div class="feature-card" style="--delay:.1s">
+            <span class="feature-icon">🎥</span>
+            <p class="feature-name">Responsive Canvas</p>
+            <p class="feature-desc">p5.js canvas scales with the viewport using <code>windowResized()</code>, maintaining 16:9 at every breakpoint.</p>
+        </div>
+        <div class="feature-card" style="--delay:.2s">
+            <span class="feature-icon">🎵</span>
+            <p class="feature-name">Audio Integration</p>
+            <p class="feature-desc">p5.sound handles MP3 loading, playback, and pause — fully controlled via JavaScript with visual feedback.</p>
+        </div>
+        <div class="feature-card" style="--delay:.3s">
+            <span class="feature-icon">✨</span>
+            <p class="feature-name">CSS Animations</p>
+            <p class="feature-desc">Scroll-reveal transitions, vinyl spin, waveform bars, glow effects, and hover micro-interactions throughout.</p>
+        </div>
+        <div class="feature-card" style="--delay:.4s">
+            <span class="feature-icon">📐</span>
+            <p class="feature-name">Adaptive Layout</p>
+            <p class="feature-desc">CSS Grid with <code>auto-fit</code> and fluid typography using <code>clamp()</code> ensures a flawless mobile-first experience.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ── Footer ────────────────────────────────────────────────────── -->
+<footer>
+    <span class="footer-logo">SPC·2208</span>
+    <div class="footer-info">
+        <div>Samuel Mbugua · CAT 1</div>
+        <div>Multimedia Systems · 2025</div>
+    </div>
+</footer>
+
+<!-- ── Scripts ───────────────────────────────────────────────────── -->
+<script src="sketch.js"></script>
+<script>
+    /* ── Scroll Reveal ─────────────────────────────────────────── */
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('revealed'); });
+    }, { threshold: .15 });
+
+    document.querySelectorAll('section').forEach(s => observer.observe(s));
+
+    /* ── Audio UI sync ─────────────────────────────────────────── */
+    // Patch toggleMusic to update UI
+    const vinyl   = document.getElementById('vinyl');
+    const bars    = document.querySelectorAll('.bar');
+    const btnText = document.getElementById('playBtnText');
+
+    function setPlaying(playing) {
+        if (playing) {
+            vinyl.classList.add('playing');
+            bars.forEach(b => b.classList.add('active'));
+            btnText.innerHTML = '⏸&nbsp;&nbsp;Pause Track';
+        } else {
+            vinyl.classList.remove('playing');
+            bars.forEach(b => b.classList.remove('active'));
+            btnText.innerHTML = '▶&nbsp;&nbsp;Play Track';
+        }
+    }
+
+    // Override the existing click handler
+    document.getElementById('playBtn').onclick = function() {
+        if (typeof myMusic !== 'undefined') {
+            if (myMusic.isPlaying()) { myMusic.pause(); setPlaying(false); }
+            else                     { myMusic.play();  setPlaying(true);  }
+        }
+    };
+</script>
+</body>
+</html>
